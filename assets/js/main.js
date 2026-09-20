@@ -101,13 +101,27 @@
     v.addEventListener('play', function () { film.classList.add('is-playing'); v.controls = true; });
   });
 
-  /* ---- contact backdrop: pick ONE of three at random per load, loop it ---- */
+  /* ---- contact backdrop: pick ONE of nine at random per load, loop it ---- */
   var cv = document.querySelector('video[data-contact]');
   if (cv) {
     var base = cv.getAttribute('data-contact') || '';
-    var list = [base + 'contact-house.mp4', base + 'contact-wheel.mp4', base + 'contact-lift.mp4'];
+    var list = [
+      base + 'contact-house.mp4', base + 'contact-wheel.mp4', base + 'contact-lift.mp4',
+      base + 'bg-meditation.mp4', base + 'bg-office.mp4', base + 'bg-loc875.mp4',
+      base + 'bg-fish.mp4', base + 'bg-portrait.mp4', base + 'bg-take.mp4'
+    ];
+    // random each load; just avoid replaying the exact same clip two loads in a row
+    var pick = list[Math.floor(Math.random() * list.length)];
+    try {
+      var last = localStorage.getItem('mm_bg_last');
+      if (last && pick === last && list.length > 1) {
+        var others = list.filter(function (u) { return u !== last; });
+        pick = others[Math.floor(Math.random() * others.length)];
+      }
+      localStorage.setItem('mm_bg_last', pick);
+    } catch (e) {}
     cv.muted = true; cv.defaultMuted = true; cv.playsInline = true; // set BEFORE src for Safari
-    cv.src = list[Math.floor(Math.random() * list.length)];
+    cv.src = pick;
     cv.load();
     prep(cv);
     play(cv);
