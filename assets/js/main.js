@@ -86,19 +86,60 @@
     card.addEventListener('mouseleave', function () { v.style.opacity = '0'; v.pause(); });
   });
 
-  /* ---- film player (Honda case): custom poster/play overlay, then native controls ---- */
+  /* ---- film player: muted autoplay while in view, click toggles pause,
+         a white circle follows the cursor showing the click action, one sound toggle ---- */
   Array.prototype.forEach.call(document.querySelectorAll('.mm-film'), function (film) {
     var v = film.querySelector('video');
-    var btn = film.querySelector('.mm-film-play');
-    if (!v || !btn) return;
-    btn.addEventListener('click', function () {
-      film.classList.add('is-playing');
-      v.controls = true;              // native controls only once the film starts
-      var p = v.play();
-      if (p && p.catch) p.catch(function () {});
+    var cur = film.querySelector('.mm-film-cur');
+    var snd = film.querySelector('.mm-film-snd');
+    if (!v) return;
+    prep(v);
+    var userPaused = false;
+    function sync() {
+      film.classList.toggle('is-paused', v.paused);
+      if (cur) cur.textContent = v.paused ? 'Play' : 'Pause';
+    }
+    v.addEventListener('play', sync);
+    v.addEventListener('pause', sync);
+    sync();
+
+    // play while ≥35% of the film is on screen, pause when it leaves (unless the viewer paused it)
+    function check() {
+      var r = film.getBoundingClientRect(), vh = window.innerHeight || 800;
+      var seen = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)) / Math.max(1, Math.min(r.height, vh));
+      if (seen >= 0.35) { if (v.paused && !userPaused) play(v); }
+      else if (!v.paused) v.pause();
+    }
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    check();
+
+    film.addEventListener('click', function (e) {
+      if (snd && snd.contains(e.target)) return;
+      if (v.paused) { userPaused = false; play(v); } else { userPaused = true; v.pause(); }
     });
-    // if playback starts by any means, drop the overlay + show controls
-    v.addEventListener('play', function () { film.classList.add('is-playing'); v.controls = true; });
+
+    if (cur) {
+      film.addEventListener('mousemove', function (e) {
+        var r = film.getBoundingClientRect();
+        cur.style.left = (e.clientX - r.left) + 'px';
+        cur.style.top = (e.clientY - r.top) + 'px';
+        film.classList.add('is-hover');
+      });
+      film.addEventListener('mouseleave', function () { film.classList.remove('is-hover'); });
+    }
+
+    if (snd) {
+      snd.addEventListener('mouseenter', function () { film.classList.add('on-btn'); });
+      snd.addEventListener('mouseleave', function () { film.classList.remove('on-btn'); });
+      snd.addEventListener('click', function (e) {
+        e.stopPropagation();
+        v.muted = !v.muted; v.defaultMuted = v.muted;
+        snd.setAttribute('aria-pressed', String(!v.muted));
+        snd.setAttribute('aria-label', v.muted ? 'Turn sound on' : 'Turn sound off');
+        if (!v.muted && v.paused) { userPaused = false; play(v); }
+      });
+    }
   });
 
   /* ---- contact backdrop: pick ONE of nine at random per load, loop it ---- */
