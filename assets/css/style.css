@@ -109,3 +109,11 @@ body.mm-locked{ overflow:hidden; }
 @media (max-width:600px){
   .mm-hero{ font-size:clamp(26px,7.5vw,56px) !important; overflow-wrap:anywhere; }
 }
+
+/* hand-set line breaks for narrow side columns (Wink case): keep them while the text sits
+   beside the posters; once it drops below them (narrow screens), let it wrap naturally. */
+@media (max-width:880px){ .mm-lines br, .mm-lines .mm-hy{ display:none; } .mm-lines{ max-width:22em !important; } }
+/* Wink zig-zag: on phones keep text → poster order in the poster-left row too */
+@media (max-width:880px){ .mm-zz-rev > figure{ order:2; } }
+/* landscape images in a text zig-zag (MTS): full content width once the row stacks on phones */
+@media (max-width:880px){ .mm-zz-wide{ width:100% !important; flex:1 1 100% !important; } .mm-zz-text{ width:auto !important; flex:1 1 100% !important; } }
