@@ -87,3 +87,30 @@ a.pin{text-decoration:none}
 .zrow p{margin:6px 0 6px}
 .maplibregl-ctrl-attrib{font-size:10px}
 .ab{font-weight:700;font-size:14px;margin-top:6px}
+.sosbtn{display:block;margin:12px 0 0;padding:12px 14px;background:var(--red);color:#fff;font-weight:700;font-size:15px}
+.hcn{font-family:'PingFang SC','Noto Sans SC','Hiragino Sans GB',sans-serif;font-size:30px;font-weight:700;line-height:1.3;margin:18px 0 6px;cursor:pointer}
+.sosgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.sosgrid a{border:1px solid var(--ink);padding:10px;display:flex;flex-direction:column;background:#fff}
+.sosgrid b{font-size:26px;font-weight:800;font-stretch:70%;line-height:1}
+.sosgrid span{font-size:12px;color:#444;margin-top:3px}
+.note{font-size:13px;color:#444;margin:6px 0}
+.phc{display:block;width:100%;text-align:left;border-bottom:1px solid var(--line);padding:12px 0}
+.pru{font-size:14px;color:#333}
+.pcn{font-family:'PingFang SC','Noto Sans SC',sans-serif;font-size:22px;font-weight:600;margin-top:3px}
+.ppy{font-size:12px;color:var(--grey);margin-top:2px}
+#fs{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
+#fs[hidden]{display:none}
+.fsin{text-align:center;max-width:900px}
+.fscn{font-family:'PingFang SC','Noto Sans SC',sans-serif;font-size:min(13vw,72px);font-weight:700;line-height:1.25}
+.fspy{font-size:18px;color:#555;margin-top:16px}
+.fsru{font-size:16px;color:#888;margin-top:10px}
+.fsx{font-size:12px;color:#bbb;margin-top:30px}
+details.msec{border-top:1px solid var(--ink);padding:12px 0}
+details.msec>summary{font-size:24px;font-weight:780;font-stretch:70%;cursor:pointer;list-style:none}
+details.sub{border-top:1px solid var(--line);padding:8px 0}
+details.sub>summary{font-size:16px;font-weight:700;cursor:pointer}
+.md{font-size:14.5px}
+.md table{border-collapse:collapse;width:100%;font-size:14px}
+.md td,.md th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+.md a{text-decoration:underline;word-break:break-all}
+.md code{font-family:'PingFang SC','Noto Sans SC',sans-serif;font-size:16px;background:var(--soft);padding:1px 4px}

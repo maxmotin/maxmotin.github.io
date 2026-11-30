@@ -44,7 +44,7 @@ function km(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*
 function walk(k){return k<1?Math.round(k*1000/10)*10+' м · '+Math.max(1,Math.round(k*13))+' мин':k.toFixed(1)+' км · '+Math.round(k*13)+' мин'}
 let STY=null;
 async function style(){if(STY)return JSON.parse(JSON.stringify(STY));const base=new URL(R,location.href).href;
-  const s=await (await fetch(R+'style.json?v=1796056225',{cache:'no-cache'})).json();s.sources.omt.tiles=[base+'tiles/{z}/{x}/{y}.pbf'];s.glyphs=base+'fonts/{fontstack}/{range}.pbf';STY=s;return JSON.parse(JSON.stringify(s))}
+  const s=await (await fetch(R+'style.json?v=1796056494',{cache:'no-cache'})).json();s.sources.omt.tiles=[base+'tiles/{z}/{x}/{y}.pbf'];s.glyphs=base+'fonts/{fontstack}/{range}.pbf';STY=s;return JSON.parse(JSON.stringify(s))}
 async function mkMap(el,o){const m=new maplibregl.Map(Object.assign({container:el,style:await style(),attributionControl:{compact:true},minZoom:9,maxZoom:18,dragRotate:false,pitchWithRotate:false},o||{}));m.touchZoomRotate.disableRotation();
   await new Promise(r=>m.on('load',r));return m}
 function pinEl(html,cls,href){const e=document.createElement(href?'a':'div');e.className=cls;e.innerHTML=html;if(href)e.setAttribute('href',href+HASH);return e}
@@ -74,11 +74,13 @@ function render(){
   if(D.type==='index')return rIndex();
   if(D.type==='zone')return rZone();
   if(D.type==='place')return rPlace();
+  if(D.type==='memo')return rMemo();
 }
 
 function rIndex(){
   const app=document.getElementById('app');
   app.innerHTML=`<div class="wrap"><header class="top"><div class="cap">${esc(D.sub)}</div><h1>${esc(D.title)}</h1></header>
+  ${D.sos?`<a class="sosbtn" href="${D.sos}">SOS · памятка, адрес отеля, разговорник →</a>`:''}
   <div class="search"><input placeholder="Поиск по названию" id="q"></div>
   <div id="res"></div>
   <div class="map" id="m"></div>
@@ -146,6 +148,28 @@ function rPlace(){
   </div>`;
   mkMap('m',{center:[p.lng,p.lat],zoom:15.5,cooperativeGestures:true}).then(m=>{
     D.near.forEach(q=>pin(m,q,'','pin '+q.s,q.href));pin(m,p,'','pin me')});
+}
+function rMemo(){
+  const app=document.getElementById('app');
+  const groups=[...new Set(D.phrases.map(p=>p.g))];
+  const big=(cn,ru,py)=>{const o=document.getElementById('fs');o.innerHTML=`<div class="fsin"><div class="fscn">${cn}</div>${py?`<div class="fspy">${esc(py)}</div>`:''}<div class="fsru">${esc(ru)}</div><div class="fsx">нажми, чтобы закрыть</div></div>`;o.hidden=false};
+  app.innerHTML=`<div class="wrap"><div class="back"><a href="${R}">← Шанхай</a><span class="cap">SOS · Китай</span></div>
+  <div class="hcn" id="hcn">${D.hotel_cn}</div>
+  <div class="acts" style="grid-template-columns:1fr 1fr"><a class="btn p" href="tel:+862154037658">Позвонить в отель</a><button class="btn" id="showaddr">Показать таксисту</button></div>
+  <div class="sosgrid">${D.quick.map(q=>`<a href="tel:${q[1]}"><b>${esc(q[0])}</b><span>${esc(q[2])}</span></a>`).join('')}</div>
+  <section><h2>Разговорник</h2><div class="note">Нажми на фразу — китайский откроется на весь экран, чтобы показать собеседнику.</div>
+  <div class="chips">${groups.map((g,i)=>`<button class="chip" data-g="${esc(g)}" aria-pressed="${i===0}">${esc(g)}</button>`).join('')}</div>
+  <div id="ph"></div></section>
+  ${D.sections.map((s,i)=>`<details class="msec" ${i===0?'open':''}><summary>${esc(s.t)}</summary>${s.h?`<div class="md">${s.h}</div>`:''}${s.items?s.items.map(it=>`<details class="sub"><summary>${esc(it.t)}</summary><div class="md">${it.h}</div></details>`).join(''):''}</details>`).join('')}
+  <div class="foot">Версия памятки ${esc(D.ver||'')}</div></div><div id="fs" hidden></div>`;
+  let g=groups[0];
+  const draw=()=>{document.getElementById('ph').innerHTML=D.phrases.map((p,i)=>p.g!==g?'':`<button class="phc" data-i="${i}"><div class="pru">${esc(p.ru)}</div><div class="pcn">${p.cn}</div>${p.py?`<div class="ppy">${esc(p.py)}</div>`:''}</button>`).join('');
+    document.querySelectorAll('.phc').forEach(b=>b.onclick=()=>{const p=D.phrases[+b.dataset.i];big(p.cn,p.ru,p.py)})};
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{g=c.dataset.g;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));draw()});
+  document.getElementById('showaddr').onclick=()=>big(D.hotel_cn,'Отвезите, пожалуйста, по этому адресу — наш отель','');
+  document.getElementById('hcn').onclick=()=>big(D.hotel_cn,'Наш отель','');
+  document.getElementById('fs').onclick=e=>{e.currentTarget.hidden=true};
+  draw();
 }
 boot();
 })();
