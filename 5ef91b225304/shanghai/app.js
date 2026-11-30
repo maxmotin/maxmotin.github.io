@@ -15,8 +15,17 @@ async function dec(key){
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12));
   return JSON.parse(new TextDecoder().decode(pt));
 }
+const HK=(location.hash.match(/k=([A-Za-z0-9_-]+)/)||[])[1];
+const HASH=HK?'#k='+HK:'';
+function linkHash(root){if(!HASH)return;(root||document).querySelectorAll('a[href]').forEach(a=>{const h=a.getAttribute('href');if(h&&!/^(https?:|mailto:|#)/.test(h)&&!h.includes('#'))a.setAttribute('href',h+HASH)})}
 async function boot(){
-  let saved=null;try{saved=localStorage.getItem(KK)}catch(e){}
+  let saved=HK?HK.replace(/-/g,'+').replace(/_/g,'/'):null;
+  if(!saved){try{saved=localStorage.getItem(KK)}catch(e){}}
+  if(saved){try{const k=await crypto.subtle.importKey('raw',b64(saved),'AES-GCM',true,['decrypt']);D=await dec(k);try{localStorage.setItem(KK,saved)}catch(_){};return render()}catch(e){try{localStorage.removeItem(KK)}catch(_){}}}
+  gate();
+}
+async function _unused(){
+  let saved=null;
   if(saved){try{const k=await crypto.subtle.importKey('raw',b64(saved),'AES-GCM',true,['decrypt']);D=await dec(k);return render()}catch(e){try{localStorage.removeItem(KK)}catch(_){}}}
   gate();
 }
@@ -36,7 +45,7 @@ async function style(){if(STY)return JSON.parse(JSON.stringify(STY));const base=
   const s=await (await fetch(R+'style.json')).json();s.sources.omt.tiles=[base+'tiles/{z}/{x}/{y}.pbf'];s.glyphs=base+'fonts/{fontstack}/{range}.pbf';STY=s;return JSON.parse(JSON.stringify(s))}
 async function mkMap(el,o){const m=new maplibregl.Map(Object.assign({container:el,style:await style(),attributionControl:{compact:true},minZoom:9,maxZoom:18,dragRotate:false,pitchWithRotate:false},o||{}));m.touchZoomRotate.disableRotation();
   await new Promise(r=>m.on('load',r));return m}
-function pinEl(html,cls,href){const e=document.createElement(href?'a':'div');e.className=cls;e.innerHTML=html;if(href)e.href=href;return e}
+function pinEl(html,cls,href){const e=document.createElement(href?'a':'div');e.className=cls;e.innerHTML=html;if(href)e.setAttribute('href',href+HASH);return e}
 function pin(m,p,html,cls,href){return new maplibregl.Marker({element:pinEl(html,cls,href)}).setLngLat([p.lng,p.lat]).addTo(m)}
 function zonesLayer(m,zones,cur){
   const fc={type:'FeatureCollection',features:[]};
@@ -59,7 +68,7 @@ const stTag=s=>s==='maybe'?'<span class="t">под вопросом</span>':'';
 function card(p,n,link){return`<a class="card ${p.s}" href="${link}" data-cat="${esc(p.cat)}" data-s="${p.s}"><div class="im">${img(p)}${n?`<span class="nb ${p.s}">${n}</span>`:''}</div><div><h4>${esc(p.name)}</h4><div class="w">${esc(p.what)}</div><div class="tags"><span class="t k">${esc(p.cat)}</span>${stTag(p.s)}</div>${p._k!=null?`<div class="dist">${walk(p._k)}</div>`:''}</div></a>`}
 
 function render(){
-  document.title=D.title;
+  document.title=D.title;setTimeout(()=>linkHash(),0);
   if(D.type==='index')return rIndex();
   if(D.type==='zone')return rZone();
   if(D.type==='place')return rPlace();
@@ -71,7 +80,7 @@ function rIndex(){
   <div class="search"><input placeholder="Поиск по названию" id="q"></div>
   <div id="res"></div>
   <div class="map" id="m"></div>
-  <section><h2>Районы</h2>${D.zones.map(z=>`<a class="zrow" href="${z.href}"><span class="dot">${z.n}</span><div><h3>${esc(z.name)}</h3><div class="en">${esc(z.en||'')}</div><p>${esc(z.lead||'')}</p>${z.fromHotel?`<div class="cap" style="color:var(--red);margin-bottom:6px">${esc(z.fromHotel)}</div>`:''}<div class="counts">${z.counts.map(c=>`<span><b>${c[1]}</b> ${esc(c[0])}</span>`).join('')}</div></div><div class="ph">${z.ph?`<img src="${R}img/${z.ph}" loading="lazy">`:''}</div></a>`).join('')}</section>
+  <section><h2>Районы</h2>${D.zones.map(z=>`<a class="zrow" href="${z.href}"><span class="dot">${z.n}</span><div><h3>${esc(z.name)}</h3><div class="en">${esc(z.en||'')}</div>${z.about?`<div class="ab">${esc(z.about)}</div>`:''}<p>${esc(z.lead||'')}</p>${z.fromHotel?`<div class="cap" style="color:var(--red);margin-bottom:6px">${esc(z.fromHotel)}</div>`:''}<div class="counts">${z.counts.map(c=>`<span><b>${c[1]}</b> ${esc(c[0])}</span>`).join('')}</div></div><div class="ph">${z.ph?`<img src="${R}img/${z.ph}" loading="lazy">`:''}</div></a>`).join('')}</section>
   <div class="foot">${D.total} мест · «да» и «под вопросом» из отбора</div></div>`;
   mkMap('m').then(m=>{zonesLayer(m,D.zones,0);
     m.addSource('pts',{type:'geojson',data:{type:'FeatureCollection',features:D.pts.map(p=>({type:'Feature',properties:{s:p.s},geometry:{type:'Point',coordinates:[p.lng,p.lat]}}))}});
@@ -82,7 +91,7 @@ function rIndex(){
   const q=document.getElementById('q'),res=document.getElementById('res');
   q.oninput=()=>{const v=q.value.trim().toLowerCase();if(v.length<2){res.innerHTML='';return}
     const l=D.pts.filter(p=>(p.name+' '+(p.cn||'')+' '+p.cat).toLowerCase().includes(v)).slice(0,30);
-    res.innerHTML=l.length?l.map(p=>card(p,0,p.href)).join(''):'<div class="empty">Ничего</div>'};
+    res.innerHTML=l.length?l.map(p=>card(p,0,p.href)).join(''):'<div class="empty">Ничего</div>';linkHash(res)};
 }
 
 function rZone(){
@@ -91,6 +100,7 @@ function rZone(){
   app.innerHTML=`<div class="wrap"><div class="back"><a href="${R}">← ${esc(D.city)}</a><span class="cap">Район ${D.n}</span></div>
   <div class="ztitle"><span class="dot" style="vertical-align:8px;margin-right:8px">${D.n}</span>${esc(D.name)}</div>
   ${D.en?`<div class="cap">${esc(D.en)}</div>`:''}
+  ${D.about?`<div class="ab" style="font-size:17px;margin-top:8px">${esc(D.about)}</div>`:''}
   ${D.lead?`<p class="lead">${esc(D.lead)}</p>`:''}${D.why?`<div class="why">${esc(D.why)}</div>`:''}
   ${D.fromHotel?`<div class="cap" style="color:var(--red)">${esc(D.fromHotel)}</div>`:''}
   <div class="zstick"><div class="map" id="m"></div></div>
@@ -108,7 +118,7 @@ function rZone(){
   const draw=()=>{let l=D.items.filter(p=>(!cat||p.cat===cat)&&(!onlyYes||p.s==='yes'));
     if(sortNear&&ME){l.forEach(p=>p._k=km(ME.lat,ME.lng,p.lat,p.lng));l=[...l].sort((a,b)=>a._k-b._k)}
     D.items.forEach((p,i)=>{const on=l.includes(p);if(mk[i])mk[i].getElement().style.opacity=on?1:.15});
-    document.getElementById('list').innerHTML=l.length?l.map(p=>card(p,p._n,p.href)).join(''):'<div class="empty">Пусто</div>'};
+    document.getElementById('list').innerHTML=l.length?l.map(p=>card(p,p._n,p.href)).join(''):'<div class="empty">Пусто</div>';linkHash(document.getElementById('list'))};
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{cat=c.dataset.c;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));draw()});
   document.querySelector('[data-s]').onclick=e=>{onlyYes=!onlyYes;e.currentTarget.setAttribute('aria-pressed',onlyYes);draw()};
   document.getElementById('near').onclick=e=>{sortNear=!sortNear;e.currentTarget.setAttribute('aria-pressed',sortNear);if(sortNear&&!ME)locate(m,draw);else draw()};
