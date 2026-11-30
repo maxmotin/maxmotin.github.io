@@ -44,7 +44,7 @@ function km(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*
 function walk(k){return k<1?Math.round(k*1000/10)*10+' м · '+Math.max(1,Math.round(k*13))+' мин':k.toFixed(1)+' км · '+Math.round(k*13)+' мин'}
 let STY=null;
 async function style(){if(STY)return JSON.parse(JSON.stringify(STY));const base=new URL(R,location.href).href;
-  const s=await (await fetch(R+'style.json?v=1796055935',{cache:'no-cache'})).json();s.sources.omt.tiles=[base+'tiles/{z}/{x}/{y}.pbf'];s.glyphs=base+'fonts/{fontstack}/{range}.pbf';STY=s;return JSON.parse(JSON.stringify(s))}
+  const s=await (await fetch(R+'style.json?v=1796056225',{cache:'no-cache'})).json();s.sources.omt.tiles=[base+'tiles/{z}/{x}/{y}.pbf'];s.glyphs=base+'fonts/{fontstack}/{range}.pbf';STY=s;return JSON.parse(JSON.stringify(s))}
 async function mkMap(el,o){const m=new maplibregl.Map(Object.assign({container:el,style:await style(),attributionControl:{compact:true},minZoom:9,maxZoom:18,dragRotate:false,pitchWithRotate:false},o||{}));m.touchZoomRotate.disableRotation();
   await new Promise(r=>m.on('load',r));return m}
 function pinEl(html,cls,href){const e=document.createElement(href?'a':'div');e.className=cls;e.innerHTML=html;if(href)e.setAttribute('href',href+HASH);return e}
