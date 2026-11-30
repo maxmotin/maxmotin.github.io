@@ -28,20 +28,24 @@ function gate(){
     catch(_){f.querySelector('.err').textContent='Не тот пароль'}};
 }
 
-/* coords */
-function outChina(lat,lng){return lng<72.004||lng>137.8347||lat<0.8293||lat>55.8271}
-function tLat(x,y){let r=-100+2*x+3*y+.2*y*y+.1*x*y+.2*Math.sqrt(Math.abs(x));r+=(20*Math.sin(6*x*Math.PI)+20*Math.sin(2*x*Math.PI))*2/3;r+=(20*Math.sin(y*Math.PI)+40*Math.sin(y/3*Math.PI))*2/3;r+=(160*Math.sin(y/12*Math.PI)+320*Math.sin(y*Math.PI/30))*2/3;return r}
-function tLng(x,y){let r=300+x+2*y+.1*x*x+.1*x*y+.1*Math.sqrt(Math.abs(x));r+=(20*Math.sin(6*x*Math.PI)+20*Math.sin(2*x*Math.PI))*2/3;r+=(20*Math.sin(x*Math.PI)+40*Math.sin(x/3*Math.PI))*2/3;r+=(150*Math.sin(x/12*Math.PI)+300*Math.sin(x/30*Math.PI))*2/3;return r}
-function gcj(lat,lng){if(outChina(lat,lng))return[lat,lng];const a=6378245,ee=.00669342162296594323;let dLat=tLat(lng-105,lat-35),dLng=tLng(lng-105,lat-35);const rl=lat/180*Math.PI;let m=Math.sin(rl);m=1-ee*m*m;const sm=Math.sqrt(m);dLat=dLat*180/((a*(1-ee))/(m*sm)*Math.PI);dLng=dLng*180/(a/sm*Math.cos(rl)*Math.PI);return[lat+dLat,lng+dLng]}
+/* map */
 function km(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))}
 function walk(k){return k<1?Math.round(k*1000/10)*10+' м · '+Math.max(1,Math.round(k*13))+' мин':k.toFixed(1)+' км · '+Math.round(k*13)+' мин'}
-
-/* map */
-function mkMap(el,opts){
-  const m=L.map(el,Object.assign({zoomControl:false,attributionControl:true},opts||{}));
-  L.tileLayer('https://wprd0{s}.is.autonavi.com/appmaptile?x={x}&y={y}&z={z}&lang=en&size=1&scl=1&style=7',{subdomains:'1234',maxZoom:19,attribution:'© AutoNavi'}).addTo(m);
-  return m}
-function pin(m,p,html,cls,onclick){const g=gcj(p.lat,p.lng);const mk=L.marker(g,{icon:L.divIcon({className:'',html:`<div class="${cls}">${html}</div>`,iconSize:[24,24],iconAnchor:[12,12]})}).addTo(m);if(onclick)mk.on('click',onclick);return mk}
+let STY=null;
+async function style(){if(STY)return JSON.parse(JSON.stringify(STY));const base=new URL(R,location.href).href;
+  const s=await (await fetch(R+'style.json')).json();s.sources.omt.tiles=[base+'tiles/{z}/{x}/{y}.pbf'];s.glyphs=base+'fonts/{fontstack}/{range}.pbf';STY=s;return JSON.parse(JSON.stringify(s))}
+async function mkMap(el,o){const m=new maplibregl.Map(Object.assign({container:el,style:await style(),attributionControl:{compact:true},minZoom:9,maxZoom:18,dragRotate:false,pitchWithRotate:false},o||{}));m.touchZoomRotate.disableRotation();
+  await new Promise(r=>m.on('load',r));return m}
+function pinEl(html,cls,href){const e=document.createElement(href?'a':'div');e.className=cls;e.innerHTML=html;if(href)e.href=href;return e}
+function pin(m,p,html,cls,href){return new maplibregl.Marker({element:pinEl(html,cls,href)}).setLngLat([p.lng,p.lat]).addTo(m)}
+function zonesLayer(m,zones,cur){
+  const fc={type:'FeatureCollection',features:[]};
+  zones.forEach(z=>z.polys.forEach(pg=>fc.features.push({type:'Feature',properties:{n:z.n,cur:z.n===cur?1:0},geometry:{type:'Polygon',coordinates:[[...pg.map(v=>[v[1],v[0]]),[pg[0][1],pg[0][0]]]]}})));
+  m.addSource('zones',{type:'geojson',data:fc});
+  m.addLayer({id:'zfill',type:'fill',source:'zones',paint:{'fill-color':['case',['==',['get','cur'],1],'#CC2229','#000'],'fill-opacity':['case',['==',['get','cur'],1],.07,cur?.02:.05]}});
+  m.addLayer({id:'zline',type:'line',source:'zones',paint:{'line-color':['case',['==',['get','cur'],1],'#CC2229','#000'],'line-width':['case',['==',['get','cur'],1],2,1.2],'line-dasharray':[2,1.5],'line-opacity':['case',['==',['get','cur'],1],1,cur?.35:.8]}});
+}
+function fit(m,pts,pad){if(!pts.length)return;const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend([p.lng,p.lat]));m.fitBounds(b,{padding:pad||40,maxZoom:16,duration:0})}
 let ME=null;
 function locate(m,cb){if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude};if(m)pin(m,ME,'я','pin me');cb&&cb()},()=>{},{enableHighAccuracy:true,timeout:8000})}
 
@@ -67,12 +71,14 @@ function rIndex(){
   <div class="search"><input placeholder="Поиск по названию" id="q"></div>
   <div id="res"></div>
   <div class="map" id="m"></div>
-  <section><h2>Районы</h2>${D.zones.map(z=>`<a class="zrow" href="${z.href}"><span class="dot">${z.n}</span><div><h3>${esc(z.name)}</h3><div class="en">${esc(z.en||'')}</div><p>${esc(z.lead||'')}</p><div class="counts">${z.counts.map(c=>`<span><b>${c[1]}</b> ${esc(c[0])}</span>`).join('')}</div></div><div class="ph">${z.ph?`<img src="${R}img/${z.ph}" loading="lazy">`:''}</div></a>`).join('')}</section>
+  <section><h2>Районы</h2>${D.zones.map(z=>`<a class="zrow" href="${z.href}"><span class="dot">${z.n}</span><div><h3>${esc(z.name)}</h3><div class="en">${esc(z.en||'')}</div><p>${esc(z.lead||'')}</p>${z.fromHotel?`<div class="cap" style="color:var(--red);margin-bottom:6px">${esc(z.fromHotel)}</div>`:''}<div class="counts">${z.counts.map(c=>`<span><b>${c[1]}</b> ${esc(c[0])}</span>`).join('')}</div></div><div class="ph">${z.ph?`<img src="${R}img/${z.ph}" loading="lazy">`:''}</div></a>`).join('')}</section>
   <div class="foot">${D.total} мест · «да» и «под вопросом» из отбора</div></div>`;
-  const m=mkMap('m');const b=[];
-  D.zones.forEach(z=>{if(z.c){const mk=pin(m,{lat:z.c[0],lng:z.c[1]},z.n,'zn',()=>location.href=z.href);b.push(gcj(z.c[0],z.c[1]))}});
-  D.pts.forEach(p=>{const g=gcj(p.lat,p.lng);L.circleMarker(g,{radius:3,color:'#000',weight:0,fillOpacity:p.s==='maybe'?.35:.8}).addTo(m)});
-  m.fitBounds(L.latLngBounds(b).pad(.15));
+  mkMap('m').then(m=>{zonesLayer(m,D.zones,0);
+    m.addSource('pts',{type:'geojson',data:{type:'FeatureCollection',features:D.pts.map(p=>({type:'Feature',properties:{s:p.s},geometry:{type:'Point',coordinates:[p.lng,p.lat]}}))}});
+    m.addLayer({id:'pts',type:'circle',source:'pts',paint:{'circle-radius':3,'circle-color':'#000','circle-opacity':['case',['==',['get','s'],'maybe'],.35,.8]}});
+    D.zones.forEach(z=>{if(z.c&&z.polys.length)pin(m,{lat:z.c[0],lng:z.c[1]},z.n,'zn',z.href)});
+    pin(m,D.hotel,'H','pin me');
+    fit(m,D.zones.filter(z=>z.polys.length).map(z=>({lat:z.c[0],lng:z.c[1]})),50)});
   const q=document.getElementById('q'),res=document.getElementById('res');
   q.oninput=()=>{const v=q.value.trim().toLowerCase();if(v.length<2){res.innerHTML='';return}
     const l=D.pts.filter(p=>(p.name+' '+(p.cn||'')+' '+p.cat).toLowerCase().includes(v)).slice(0,30);
@@ -85,17 +91,23 @@ function rZone(){
   app.innerHTML=`<div class="wrap"><div class="back"><a href="${R}">← ${esc(D.city)}</a><span class="cap">Район ${D.n}</span></div>
   <div class="ztitle"><span class="dot" style="vertical-align:8px;margin-right:8px">${D.n}</span>${esc(D.name)}</div>
   ${D.en?`<div class="cap">${esc(D.en)}</div>`:''}
+  ${D.lead?`<p class="lead">${esc(D.lead)}</p>`:''}${D.why?`<div class="why">${esc(D.why)}</div>`:''}
+  ${D.fromHotel?`<div class="cap" style="color:var(--red)">${esc(D.fromHotel)}</div>`:''}
   <div class="zstick"><div class="map" id="m"></div></div>
   <div class="toggles"><button class="tg" id="near">Рядом со мной</button><button class="tg" data-s="yes" aria-pressed="false">Только «да»</button></div>
   <div class="chips"><button class="chip" data-c="" aria-pressed="true">Всё<span>${D.items.length}</span></button>${cats.map(c=>`<button class="chip" data-c="${esc(c)}" aria-pressed="false">${esc(c)}<span>${D.items.filter(p=>p.cat===c).length}</span></button>`).join('')}</div>
-  <div id="list"></div></div>`;
-  const m=mkMap('m');const b=[];const mk={};
-  D.items.forEach((p,i)=>{p._n=i+1;mk[i]=pin(m,p,i+1,'pin '+p.s,()=>location.href=p.href);b.push(gcj(p.lat,p.lng))});
-  if(b.length)m.fitBounds(L.latLngBounds(b).pad(.1));
+  <div id="list"></div>
+  <section><h2 style="font-size:24px">Соседние районы</h2>${D.nb.map(z=>`<a class="zrow" href="${z.href}"><span class="dot">${z.n}</span><div><h3 style="font-size:22px">${esc(z.name)}</h3><div class="en">${esc(z.d)}</div></div><div></div></a>`).join('')}</section></div>`;
+  let m=null;const mk={};D.items.forEach((p,i)=>p._n=i+1);
+  mkMap('m').then(mm=>{m=mm;zonesLayer(m,D.zones,D.n);
+    D.zones.forEach(z=>{if(z.n!==D.n&&z.polys.length)pin(m,{lat:z.c[0],lng:z.c[1]},z.n,'zn ghost',z.href)});
+    D.items.forEach((p,i)=>{mk[i]=pin(m,p,i+1,'pin '+p.s,p.href)});
+    pin(m,D.hotel,'H','pin me');
+    fit(m,D.items,30);draw()});
   let cat='',onlyYes=false,sortNear=false;
   const draw=()=>{let l=D.items.filter(p=>(!cat||p.cat===cat)&&(!onlyYes||p.s==='yes'));
     if(sortNear&&ME){l.forEach(p=>p._k=km(ME.lat,ME.lng,p.lat,p.lng));l=[...l].sort((a,b)=>a._k-b._k)}
-    D.items.forEach((p,i)=>{const on=l.includes(p);mk[i].setOpacity(on?1:.15)});
+    D.items.forEach((p,i)=>{const on=l.includes(p);if(mk[i])mk[i].getElement().style.opacity=on?1:.15});
     document.getElementById('list').innerHTML=l.length?l.map(p=>card(p,p._n,p.href)).join(''):'<div class="empty">Пусто</div>'};
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{cat=c.dataset.c;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));draw()});
   document.querySelector('[data-s]').onclick=e=>{onlyYes=!onlyYes;e.currentTarget.setAttribute('aria-pressed',onlyYes);draw()};
@@ -120,11 +132,8 @@ function rPlace(){
   ${p.src&&p.src.length?`<div class="kv src"><span class="cap">Источники</span>${p.src.map(s=>`<div><a href="${esc(s[1])}" target="_blank" rel="noopener noreferrer">${esc(s[0])}</a></div>`).join('')}</div>`:''}
   ${D.near.length?`<section class="near"><h2 style="font-size:24px">Рядом</h2>${D.near.map(q=>card(q,0,q.href)).join('')}</section>`:''}
   </div>`;
-  const m=mkMap('m',{dragging:!L.Browser.mobile,scrollWheelZoom:false});
-  D.near.forEach(q=>pin(m,q,'','pin '+q.s,()=>location.href=q.href));
-  const g=gcj(p.lat,p.lng);L.marker(g,{icon:L.divIcon({className:'',html:'<div class="pin me"></div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(m);
-  m.setView(g,16);
-  D.near.forEach(q=>q._k=km(p.lat,p.lng,q.lat,q.lng));
+  mkMap('m',{center:[p.lng,p.lat],zoom:15.5,cooperativeGestures:true}).then(m=>{
+    D.near.forEach(q=>pin(m,q,'','pin '+q.s,q.href));pin(m,p,'','pin me')});
 }
 boot();
 })();

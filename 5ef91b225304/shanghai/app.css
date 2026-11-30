@@ -74,7 +74,7 @@ section>h2{font-size:30px;margin:0 0 4px;font-weight:780;font-stretch:70%;letter
 .pin{width:22px;height:22px;border-radius:50%;background:#000;color:#fff;font-weight:800;font-size:11px;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-family:'RF',sans-serif}
 .pin.maybe{background:#fff;color:#000;border-color:#000}
 .pin.me{background:var(--red);width:26px;height:26px;font-size:12px}
-.leaflet-container{font-family:'RF',system-ui,sans-serif}
+.maplibregl-map{font-family:'RF',system-ui,sans-serif}
 .empty{padding:30px 0;color:var(--grey)}
 .foot{margin:40px 0 20px;font-size:13px;color:var(--grey)}
 #gate{max-width:420px;margin:24vh auto 0;padding:0 16px}
@@ -82,3 +82,7 @@ section>h2{font-size:30px;margin:0 0 4px;font-weight:780;font-stretch:70%;letter
 #gate input{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:1px solid var(--ink);background:#fff;border-radius:0;outline:none}
 #gate button{margin-top:8px;width:100%;padding:12px;background:#000;color:#fff;font-weight:700}
 #gate .err{color:var(--red);font-size:13px;margin-top:8px;min-height:18px}
+.zn{text-decoration:none}.zn.ghost{background:#fff;color:#000;border:1.5px solid #000;opacity:.85}
+a.pin{text-decoration:none}
+.zrow p{margin:6px 0 6px}
+.maplibregl-ctrl-attrib{font-size:10px}
