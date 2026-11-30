@@ -44,7 +44,7 @@ function km(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*
 function walk(k){return k<1?Math.round(k*1000/10)*10+' м · '+Math.max(1,Math.round(k*13))+' мин':k.toFixed(1)+' км · '+Math.round(k*13)+' мин'}
 let STY=null;
 async function style(){if(STY)return JSON.parse(JSON.stringify(STY));const base=new URL(R,location.href).href;
-  const s=await (await fetch(R+'style.json?v=1796056494',{cache:'no-cache'})).json();s.sources.omt.tiles=[base+'tiles/{z}/{x}/{y}.pbf'];s.glyphs=base+'fonts/{fontstack}/{range}.pbf';STY=s;return JSON.parse(JSON.stringify(s))}
+  const s=await (await fetch(R+'style.json?v=1796059681',{cache:'no-cache'})).json();s.sources.omt.tiles=[base+'tiles/{z}/{x}/{y}.pbf'];s.glyphs=base+'fonts/{fontstack}/{range}.pbf';STY=s;return JSON.parse(JSON.stringify(s))}
 async function mkMap(el,o){const m=new maplibregl.Map(Object.assign({container:el,style:await style(),attributionControl:{compact:true},minZoom:9,maxZoom:18,dragRotate:false,pitchWithRotate:false},o||{}));m.touchZoomRotate.disableRotation();
   await new Promise(r=>m.on('load',r));return m}
 function pinEl(html,cls,href){const e=document.createElement(href?'a':'div');e.className=cls;e.innerHTML=html;if(href)e.setAttribute('href',href+HASH);return e}
@@ -65,9 +65,9 @@ const amap=p=>`https://uri.amap.com/marker?position=${p.lng},${p.lat}&name=${enc
 const amapGo=p=>`https://uri.amap.com/navigation?to=${p.lng},${p.lat},${encodeURIComponent(p.cn||p.name)}&mode=walk&coordinate=wgs84&callnative=1`;
 const gmap=p=>`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
 const img=(p,cls)=>p.ph?`<img src="${R}img/${p.ph}" loading="lazy" alt="">`:`<div style="height:100%;display:flex;align-items:center;justify-content:center;font-weight:800;font-stretch:60%;font-size:30px;color:var(--red)">${esc((p.name||'?')[0])}</div>`;
-const stTag=s=>s==='maybe'?'<span class="t">под вопросом</span>':'';
+const stTag=(s,m)=>(s==='maybe'?'<span class="t">под вопросом</span>':'')+(m?'<span class="t r">из брифа</span>':'');
 
-function card(p,n,link){return`<a class="card ${p.s}" href="${link}" data-cat="${esc(p.cat)}" data-s="${p.s}"><div class="im">${img(p)}${n?`<span class="nb ${p.s}">${n}</span>`:''}</div><div><h4>${esc(p.name)}</h4><div class="w">${esc(p.what)}</div><div class="tags"><span class="t k">${esc(p.cat)}</span>${stTag(p.s)}</div>${p._k!=null?`<div class="dist">${walk(p._k)}</div>`:''}</div></a>`}
+function card(p,n,link){return`<a class="card ${p.s}" href="${link}" data-cat="${esc(p.cat)}" data-s="${p.s}"><div class="im">${img(p)}${n?`<span class="nb ${p.s}">${n}</span>`:''}</div><div><h4>${esc(p.name)}</h4><div class="w">${esc(p.what)}</div><div class="tags"><span class="t k">${esc(p.cat)}</span>${stTag(p.s,p.m)}</div>${p._k!=null?`<div class="dist">${walk(p._k)}</div>`:''}</div></a>`}
 
 function render(){
   document.title=D.title;setTimeout(()=>linkHash(),0);
@@ -111,10 +111,13 @@ function rZone(){
   <div class="toggles"><button class="tg" id="near">Рядом со мной</button><button class="tg" data-s="yes" aria-pressed="false">Только «да»</button></div>
   <div class="chips"><button class="chip" data-c="" aria-pressed="true">Всё<span>${D.items.length}</span></button>${cats.map(c=>`<button class="chip" data-c="${esc(c)}" aria-pressed="false">${esc(c)}<span>${D.items.filter(p=>p.cat===c).length}</span></button>`).join('')}</div>
   <div id="list"></div>
+  ${D.lite&&D.lite.length?`<details class="msec"><summary>Ещё в районе · ${D.lite.length}</summary><div class="note">Не из отбора — просто что тут есть.</div>${[...new Set(D.lite.map(e=>e.cat))].map(c=>`<div class="gh" style="font-size:18px">${esc(c)}</div>${D.lite.filter(e=>e.cat===c).map(e=>`<div class="lite"><b>${esc(e.name)}</b>${e.dates?` <span class="t r">${esc(e.dates)}</span>`:''}<div>${esc(e.w)}</div><div class="la">${esc(e.addr)}${e.note?` · ${esc(e.note)}`:''}</div><div class="la"><a href="${amap({lat:e.lat,lng:e.lng,name:e.name})}" target="_blank" rel="noopener">Amap</a>${(e.src||[]).map((u,i)=>` · <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">источник ${i+1}</a>`).join('')}</div></div>`).join('')}`).join('')}</details>`:''}
   <section><h2 style="font-size:24px">Соседние районы</h2>${D.nb.map(z=>`<a class="zrow" href="${z.href}"><span class="dot">${z.n}</span><div><h3 style="font-size:22px">${esc(z.name)}</h3><div class="en">${esc(z.d)}</div></div><div></div></a>`).join('')}</section></div>`;
   let m=null;const mk={};D.items.forEach((p,i)=>p._n=i+1);
   mkMap('m').then(mm=>{m=mm;zonesLayer(m,D.zones,D.n);
     D.zones.forEach(z=>{if(z.n!==D.n&&z.polys.length)pin(m,{lat:z.c[0],lng:z.c[1]},z.n,'zn ghost',z.href)});
+    if(D.lite&&D.lite.length){m.addSource('lite',{type:'geojson',data:{type:'FeatureCollection',features:D.lite.map(e=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:[e.lng,e.lat]}}))}});
+      m.addLayer({id:'lite',type:'circle',source:'lite',paint:{'circle-radius':3.5,'circle-color':'#fff','circle-stroke-color':'#9A988F','circle-stroke-width':1.5}})}
     D.items.forEach((p,i)=>{mk[i]=pin(m,p,i+1,'pin '+p.s,p.href)});
     pin(m,D.hotel,'H','pin me');
     fit(m,D.items,30);draw()});
@@ -134,7 +137,7 @@ function rPlace(){
   app.innerHTML=`<div class="wrap"><div class="back"><a href="${D.zhref}">← ${esc(D.zname)}</a><span class="cap">${esc(p.cat)}</span></div>
   ${p.ph?`<div class="gal"><img src="${R}img/${p.ph}" alt=""></div>`:''}
   <div class="pt">${esc(p.name)}</div>
-  <div class="tags"><span class="t k">${esc(p.cat)}</span>${stTag(p.s)}</div>
+  <div class="tags"><span class="t k">${esc(p.cat)}</span>${stTag(p.s,p.m)}</div>
   <p class="lead">${esc(p.what)}</p>
   ${p.why?`<div class="why">${esc(p.why)}</div>`:''}
   <div class="acts"><a class="btn p" href="${amapGo(p)}" target="_blank" rel="noopener">Маршрут</a><a class="btn" href="${amap(p)}" target="_blank" rel="noopener">Amap</a><a class="btn" href="${gmap(p)}" target="_blank" rel="noopener">Google</a></div>

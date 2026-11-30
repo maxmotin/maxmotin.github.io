@@ -114,3 +114,4 @@ details.sub>summary{font-size:16px;font-weight:700;cursor:pointer}
 .md td,.md th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
 .md a{text-decoration:underline;word-break:break-all}
 .md code{font-family:'PingFang SC','Noto Sans SC',sans-serif;font-size:16px;background:var(--soft);padding:1px 4px}
+.lite{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.lite .la{font-size:12px;color:#666;margin-top:2px}.lite a{text-decoration:underline}
