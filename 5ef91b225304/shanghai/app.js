@@ -16,12 +16,13 @@ async function dec(key){
   return JSON.parse(new TextDecoder().decode(pt));
 }
 const HK=(location.hash.match(/k=([A-Za-z0-9_-]+)/)||[])[1];
-const HASH=HK?'#k='+HK:'';
+let HASH=HK?'#k='+HK:'';
 function linkHash(root){if(!HASH)return;(root||document).querySelectorAll('a[href]').forEach(a=>{const h=a.getAttribute('href');if(h&&!/^(https?:|mailto:|#)/.test(h)&&!h.includes('#'))a.setAttribute('href',h+HASH)})}
 async function boot(){
   let saved=HK?HK.replace(/-/g,'+').replace(/_/g,'/'):null;
   if(!saved){try{saved=localStorage.getItem(KK)}catch(e){}}
-  if(saved){try{const k=await crypto.subtle.importKey('raw',b64(saved),'AES-GCM',true,['decrypt']);D=await dec(k);try{localStorage.setItem(KK,saved)}catch(_){};return render()}catch(e){try{localStorage.removeItem(KK)}catch(_){}}}
+  if(saved){try{const k=await crypto.subtle.importKey('raw',b64(saved),'AES-GCM',true,['decrypt']);D=await dec(k);try{localStorage.setItem(KK,saved)}catch(_){};
+    if(!HASH){HASH='#k='+saved.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');try{history.replaceState(null,'',location.pathname+HASH)}catch(_){}}return render()}catch(e){try{localStorage.removeItem(KK)}catch(_){}}}
   gate();
 }
 async function _unused(){
@@ -33,7 +34,8 @@ function gate(){
   document.getElementById('app').innerHTML=`<div id="gate"><h1>—</h1><form><input type="password" autocomplete="current-password" placeholder="Пароль" autofocus><button>Открыть</button><div class="err"></div></form></div>`;
   const f=document.querySelector('#gate form');
   f.onsubmit=async e=>{e.preventDefault();const pw=f.querySelector('input').value;f.querySelector('.err').textContent='…';
-    try{const k=await keyFromPw(pw);D=await dec(k);try{localStorage.setItem(KK,ub64(await crypto.subtle.exportKey('raw',k)))}catch(_){}render()}
+    try{const k=await keyFromPw(pw);D=await dec(k);const raw=ub64(await crypto.subtle.exportKey('raw',k));try{localStorage.setItem(KK,raw)}catch(_){}
+      HASH='#k='+raw.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');try{history.replaceState(null,'',location.pathname+HASH)}catch(_){};render()}
     catch(_){f.querySelector('.err').textContent='Не тот пароль'}};
 }
 
