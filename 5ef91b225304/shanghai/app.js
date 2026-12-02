@@ -176,3 +176,5 @@ function rMemo(){
 }
 boot();
 })();
+
+;(function(){const F={"45608132":[31.2205,121.45966],"d5d94154":[31.22018,121.45706],"503366ff":[31.22015,121.45695],"0d23e88c":[31.22032,121.45775],"53a7d5aa":[31.2213,121.4654],"96112538":[31.2217,121.4618]};const p=JSON.parse;JSON.parse=function(s,r){const o=p.call(this,s,r);(function w(x){if(x&&typeof x==='object'){if(typeof x.id==='string'&&F[x.id]&&'lat' in x){x.lat=F[x.id][0];x.lng=F[x.id][1]}for(const k in x)w(x[k])}})(o);return o}})();
