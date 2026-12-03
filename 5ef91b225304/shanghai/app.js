@@ -94,12 +94,31 @@ const stTag=(s,m)=>(s==='maybe'?'<span class="t">под вопросом</span>'
 
 function card(p,n,link){return`<a class="card ${p.s}" href="${link}" data-cat="${esc(p.cat)}" data-s="${p.s}"><div class="im">${img(p)}${n?`<span class="nb ${p.s}">${n}</span>`:''}</div><div><h4>${esc(p.name)}</h4><div class="w">${esc(p.what)}</div><div class="tags"><span class="t k">${esc(p.cat)}</span>${stTag(p.s,p.m)}</div>${p._k!=null?`<div class="dist">${walk(p._k)}</div>`:''}</div></a>`}
 
+
+/* TABBAR */
+(function(){const st=document.createElement('style');st.textContent=`
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:flex;background:var(--bg);border-top:1px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+#tabbar a{flex:1;text-align:center;padding:12px 4px 11px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--grey);text-decoration:none;text-transform:uppercase}
+#tabbar a[aria-current=page]{color:var(--bg);background:var(--ink)}
+body{padding-bottom:calc(64px + env(safe-area-inset-bottom))!important}
+#locv .chips{top:0}
+#locv .cap2{margin:10px 0 0;font-size:13px;color:var(--grey)}
+`;document.head.appendChild(st)})();
+function tabbar(active,onSwitch){
+  const old=document.getElementById('tabbar');if(old)old.remove();
+  const base=R+(HASH||'#');const sep=HASH?'&':'';
+  const t=[['areas','Районы',R+HASH],['loc','Локации',base+sep+'v=loc'],['sos','SOS',R+'sos/'+HASH]];
+  const n=document.createElement('nav');n.id='tabbar';
+  n.innerHTML=t.map(x=>`<a href="${x[2]}" data-t="${x[0]}"${x[0]===active?' aria-current="page"':''}>${x[1]}</a>`).join('');
+  document.body.appendChild(n);
+  if(onSwitch)n.querySelectorAll('a').forEach(a=>{const k=a.dataset.t;if(k==='sos')return;a.onclick=e=>{e.preventDefault();onSwitch(k)}});
+}
 function render(){
   document.title=D.title;setTimeout(()=>linkHash(),0);
-  if(D.type==='index')return rIndex();
-  if(D.type==='zone')return rZone();
-  if(D.type==='place')return rPlace();
-  if(D.type==='memo')return rMemo();
+  if(D.type==='index'){return rIndex()}
+  if(D.type==='zone'){tabbar('areas');return rZone()}
+  if(D.type==='place'){tabbar('areas');return rPlace()}
+  if(D.type==='memo'){tabbar('sos');return rMemo()}
 }
 
 function rIndex(){
@@ -108,10 +127,10 @@ function rIndex(){
   ${D.sos?`<a class="sosbtn" href="${D.sos}">SOS · памятка, адрес отеля, разговорник →</a>`:''}
   <div class="search"><input placeholder="Поиск по названию" id="q"></div>
   <div id="res"></div>
-  <div class="map" id="m"></div>
-  <section><h2>Районы</h2>${D.zones.map(z=>`<a class="zrow" href="${z.href}"><span class="dot">${z.n}</span><div><h3>${esc(z.name)}</h3><div class="en">${esc(z.en||'')}</div>${z.about?`<div class="ab">${esc(z.about)}</div>`:''}<p>${esc(z.lead||'')}</p>${z.fromHotel?`<div class="cap" style="color:var(--red);margin-bottom:6px">${esc(z.fromHotel)}</div>`:''}<div class="counts">${z.counts.map(c=>`<span><b>${c[1]}</b> ${esc(c[0])}</span>`).join('')}</div></div><div class="ph">${z.ph?`<img src="${R}img/${z.ph}" loading="lazy">`:''}</div></a>`).join('')}</section>
+  <div id="areav"><div class="map" id="m"></div>
+  <section><h2>Районы</h2>${D.zones.map(z=>`<a class="zrow" href="${z.href}"><span class="dot">${z.n}</span><div><h3>${esc(z.name)}</h3><div class="en">${esc(z.en||'')}</div>${z.about?`<div class="ab">${esc(z.about)}</div>`:''}<p>${esc(z.lead||'')}</p>${z.fromHotel?`<div class="cap" style="color:var(--red);margin-bottom:6px">${esc(z.fromHotel)}</div>`:''}<div class="counts">${z.counts.map(c=>`<span><b>${c[1]}</b> ${esc(c[0])}</span>`).join('')}</div></div><div class="ph">${z.ph?`<img src="${R}img/${z.ph}" loading="lazy">`:''}</div></a>`).join('')}</section></div><div id="locv" hidden><div class="chips" id="lchips"></div><div class="toggles"><button class="tg" id="lnear">Рядом со мной</button></div><div class="cap2" id="lcnt"></div><div class="map" id="lm"></div><div id="llist"></div></div>
   <div class="foot">${D.total} мест · «да» и «под вопросом» из отбора</div></div>`;
-  mkMap('m').then(m=>{zonesLayer(m,D.zones,0);
+  mkMap('m').then(m=>{window.__am=m;zonesLayer(m,D.zones,0);
     m.addSource('pts',{type:'geojson',data:{type:'FeatureCollection',features:D.pts.map(p=>({type:'Feature',properties:{s:p.s},geometry:{type:'Point',coordinates:[p.lng,p.lat]}}))}});
     m.addLayer({id:'pts',type:'circle',source:'pts',paint:{'circle-radius':3,'circle-color':'#000','circle-opacity':['case',['==',['get','s'],'maybe'],.35,.8]}});
     D.zones.forEach(z=>{if(z.c&&z.polys.length)pin(m,{lat:z.c[0],lng:z.c[1]},z.n,'zn',z.href)});
@@ -121,6 +140,35 @@ function rIndex(){
   q.oninput=()=>{const v=q.value.trim().toLowerCase();if(v.length<2){res.innerHTML='';return}
     const l=D.pts.filter(p=>(p.name+' '+(p.cn||'')+' '+p.cat).toLowerCase().includes(v)).slice(0,30);
     res.innerHTML=l.length?l.map(p=>card(p,0,p.href)).join(''):'<div class="empty">Ничего</div>';linkHash(res)};
+  /* locations tab */
+  const cats=Object.entries(D.pts.reduce((a,p)=>(a[p.cat]=(a[p.cat]||0)+1,a),{})).sort((x,y)=>y[1]-x[1]);
+  let lcat='',lm=null,lmk=[],lnear=false,view='areas';
+  try{const mc=location.hash.match(/[&#]c=([^&]*)/);if(mc)lcat=decodeURIComponent(mc[1])}catch(_){}
+  const areav=document.getElementById('areav'),locv=document.getElementById('locv');
+  const setHash=()=>{let h=HASH||'#';if(view==='loc'){h+=(HASH?'&':'')+'v=loc';if(lcat)h+='&c='+encodeURIComponent(lcat)}try{history.replaceState(null,'',location.pathname+(h==='#'?'':h))}catch(_){}};
+  const drawL=()=>{
+    document.querySelectorAll('#lchips .chip').forEach(x=>{const on=x.dataset.c===lcat;x.setAttribute('aria-pressed',on);if(on){const bx=document.getElementById('lchips');bx.scrollLeft=x.offsetLeft-bx.clientWidth/2+x.offsetWidth/2}});
+    let l=D.pts.filter(p=>!lcat||p.cat===lcat);
+    const o=lnear&&ME?ME:D.hotel;l.forEach(p=>p._k=km(o.lat,o.lng,p.lat,p.lng));l=[...l].sort((a,b)=>a._k-b._k);
+    document.getElementById('lcnt').textContent=(lcat||'Все локации')+' · '+l.length+' '+(lnear&&ME?'· от тебя':'· от отеля')+' · на карте только они';
+    lmk.forEach(x=>x.remove());lmk=[];
+    if(lm){const src=lm.getSource('lpts');if(src)src.setData({type:'FeatureCollection',features:l.map(p=>({type:'Feature',properties:{s:p.s},geometry:{type:'Point',coordinates:[p.lng,p.lat]}}))});
+      if(lm.getLayer('lpts'))lm.setLayoutProperty('lpts','visibility',lcat?'none':'visible');
+      if(lcat)l.forEach((p,i)=>lmk.push(pin(lm,p,i+1,'pin '+p.s,p.href)));
+      lmk.push(pin(lm,D.hotel,'H','pin me'));
+      fit(lm,l,40)}
+    const ll=document.getElementById('llist');ll.innerHTML=l.length?l.map((p,i)=>card(p,i+1,p.href)).join(''):'<div class="empty">Пусто</div>';linkHash(ll);linkHash(document.getElementById('lm'));
+  };
+  document.getElementById('lchips').innerHTML=`<button class="chip" data-c="" aria-pressed="true">Все<span>${D.pts.length}</span></button>`+cats.map(c=>`<button class="chip" data-c="${esc(c[0])}" aria-pressed="false">${esc(c[0])}<span>${c[1]}</span></button>`).join('');
+  document.querySelectorAll('#lchips .chip').forEach(c=>c.onclick=()=>{lcat=c.dataset.c;setHash();drawL();window.scrollTo(0,document.getElementById('lchips').offsetTop-4)});
+  document.getElementById('lnear').onclick=e=>{lnear=!lnear;e.currentTarget.setAttribute('aria-pressed',lnear);if(lnear&&!ME)locate(null,drawL);else drawL()};
+  const showView=async v=>{view=v;areav.hidden=v!=='areas';locv.hidden=v!=='loc';tabbar(v,showView);setHash();
+    if(v==='loc'){if(!lm){lm=await mkMap('lm');
+        lm.addSource('lpts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+        lm.addLayer({id:'lpts',type:'circle',source:'lpts',paint:{'circle-radius':4,'circle-color':'#000','circle-opacity':['case',['==',['get','s'],'maybe'],.35,.85]}})}
+      lm.resize();drawL()}
+    else{window.__am&&window.__am.resize();window.scrollTo(0,0)}};
+  showView(/[&#]v=loc/.test(location.hash)?'loc':'areas');
 }
 
 function rZone(){
