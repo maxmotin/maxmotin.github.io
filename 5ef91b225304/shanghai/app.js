@@ -174,7 +174,8 @@ function rIndex(){
   document.querySelectorAll('#lchips .chip').forEach(c=>c.onclick=()=>{lcat=c.dataset.c;setHash();drawL();window.scrollTo(0,document.getElementById('lchips').offsetTop-4)});
   document.getElementById('lnear').onclick=e=>{lnear=!lnear;e.currentTarget.setAttribute('aria-pressed',lnear);if(lnear&&!ME)locate(null,drawL);else drawL()};
   const showView=async v=>{view=v;areav.hidden=v!=='areas';locv.hidden=v!=='loc';tabbar(v,showView);setHash();
-    if(v==='loc'){if(!lm){lm=await mkMap('lm');
+    if(v==='loc'){if(!lm){lm=await mkMap('lm');zonesLayer(lm,D.zones,0);
+        D.zones.forEach(z=>{if(z.c&&z.polys.length){const k=pin(lm,{lat:z.c[0],lng:z.c[1]},z.n,'zn ghost');k.getElement().style.pointerEvents='none'}});
         lm.addSource('lpts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
         lm.addLayer({id:'lpts',type:'circle',source:'lpts',paint:{'circle-radius':4,'circle-color':'#000','circle-opacity':['case',['==',['get','s'],'maybe'],.35,.85]}})}
       lm.resize();drawL()}
