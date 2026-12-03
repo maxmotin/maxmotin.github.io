@@ -26,8 +26,7 @@ async function OVER(o,key){
     const pm=location.pathname.match(/\/z\/(\d+)\/?$/);const n=pm?+pm[1]:+o.n;
     if(n>Z.length||n<1){location.replace(document.body.dataset.root||'./');return o}
     let ix=null;
-    try{const h=await (await fetch((document.body.dataset.root||'./')+'index.html')).text();
-      const m=h.match(/<script id="d" type="application\/octet-stream">([\s\S]*?)<\/script>/);ix=await dec0(key,m[1])}catch(e){}
+    try{ix=(await plainChunk('i'))['']}catch(e){}
     if(!ix)return o;
     const by={};ix.pts.forEach(p=>by[p.id]=p);
     const z=Z.find(q=>q.n===n);
@@ -43,7 +42,19 @@ async function dec(key){
 const HK=(location.hash.match(/k=([A-Za-z0-9_-]+)/)||[])[1];
 let HASH=HK?'#k='+HK:'';
 function linkHash(root){if(!HASH)return;(root||document).querySelectorAll('a[href]').forEach(a=>{const h=a.getAttribute('href');if(h&&!/^(https?:|mailto:|#)/.test(h)&&!h.includes('#'))a.setAttribute('href',h+HASH)})}
+
+/* PLAIN: districts and places are plain JSON in d/*.json; only SOS stays encrypted */
+const PC={};
+async function plainChunk(n){if(!PC[n])PC[n]=fetch(R+'d/'+n+'.json?v=1').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>JSON.parse(t));return PC[n]}
+function pageRel(){const root=new URL(R,location.href).pathname;return location.pathname.slice(root.length).replace(/index\.html$/,'').replace(/\/$/,'')}
+async function loadPlain(rel){
+  let o;
+  if(rel===''||/^z\//.test(rel))o=(await plainChunk('i'))[rel];
+  else{const id=rel.replace(/^p\//,'');{const g=parseInt(id[0],16);o=(await plainChunk('p'+(isNaN(g)?3:g>>2)))[id]}}
+  if(!o)throw 0;return OVER(o,null)}
 async function boot(){
+  const _rel=pageRel();
+  if(_rel!=='sos'){try{D=await loadPlain(_rel);return render()}catch(e){}}
   let saved=HK?HK.replace(/-/g,'+').replace(/_/g,'/'):null;
   if(!saved){try{saved=localStorage.getItem(KK)}catch(e){}}
   if(saved){try{const k=await crypto.subtle.importKey('raw',b64(saved),'AES-GCM',true,['decrypt']);D=await dec(k);try{localStorage.setItem(KK,saved)}catch(_){};
