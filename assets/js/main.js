@@ -92,7 +92,7 @@
     var tall = window.matchMedia('(max-aspect-ratio:1/1)');
     function pick() {
       var base = v.getAttribute(tall.matches ? 'data-tall' : 'data-wide'), at = v.currentTime || 0, was = !v.paused;
-      v.poster = base + '.jpg'; v.src = base + '.mp4?v=19';
+      v.poster = base + '.jpg'; v.src = base + '.mp4?v=20';
       if (at) v.addEventListener('loadedmetadata', function () { v.currentTime = at; if (was) play(v); }, { once: true });
     }
     pick();
