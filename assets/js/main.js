@@ -134,7 +134,15 @@
     });
 
     if (cur) {
+      // statement film: the circle leaves after 2 s without movement, comes back with the mouse, stays while paused
+      var idle = 0, calm = film.classList.contains('mm-film-light');
+      var wake = function () {
+        film.classList.remove('is-idle'); clearTimeout(idle);
+        if (calm && !v.paused) idle = setTimeout(function () { film.classList.add('is-idle'); }, 2000);
+      };
+      v.addEventListener('play', wake); v.addEventListener('pause', wake);
       film.addEventListener('mousemove', function (e) {
+        wake();
         var r = film.getBoundingClientRect();
         cur.style.left = (e.clientX - r.left) + 'px';
         cur.style.top = (e.clientY - r.top) + 'px';
