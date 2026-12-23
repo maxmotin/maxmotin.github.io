@@ -114,7 +114,6 @@
     }
     v.addEventListener('play', sync);
     v.addEventListener('pause', sync);
-    v.addEventListener('ended', function () { userPaused = true; sync(); });
     sync();
 
     // play while ≥35% of the film is on screen, pause when it leaves (unless the viewer paused it)
@@ -157,9 +156,6 @@
       snd.addEventListener('click', function (e) {
         e.stopPropagation();
         v.muted = !v.muted; v.defaultMuted = v.muted;
-        // a film that tells a story starts over the first time it gets its voice
-        if (!v.muted && film.hasAttribute('data-restart')) { film.removeAttribute('data-restart'); v.currentTime = 0; }
-        if (film.classList.contains('mm-film-light')) v.loop = v.muted;   // with sound: once, and rest on the signature
         snd.setAttribute('aria-pressed', String(!v.muted));
         snd.setAttribute('aria-label', v.muted ? 'Turn sound on' : 'Turn sound off');
         if (!v.muted && v.paused) { userPaused = false; play(v); }
