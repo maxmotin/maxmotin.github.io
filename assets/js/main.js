@@ -86,6 +86,19 @@
     card.addEventListener('mouseleave', function () { v.style.opacity = '0'; v.pause(); });
   });
 
+  /* ---- film with two cuts: the shape of the window decides which one loads;
+         turning the device keeps the second and the sound ---- */
+  Array.prototype.forEach.call(document.querySelectorAll('video[data-wide][data-tall]'), function (v) {
+    var tall = window.matchMedia('(max-aspect-ratio:1/1)');
+    function pick() {
+      var base = v.getAttribute(tall.matches ? 'data-tall' : 'data-wide'), at = v.currentTime || 0, was = !v.paused;
+      v.poster = base + '.jpg'; v.src = base + '.mp4?v=19';
+      if (at) v.addEventListener('loadedmetadata', function () { v.currentTime = at; if (was) play(v); }, { once: true });
+    }
+    pick();
+    if (tall.addEventListener) tall.addEventListener('change', pick); else if (tall.addListener) tall.addListener(pick);
+  });
+
   /* ---- film player: muted autoplay while in view, click toggles pause,
          a white circle follows the cursor showing the click action, one sound toggle ---- */
   Array.prototype.forEach.call(document.querySelectorAll('.mm-film'), function (film) {
@@ -101,6 +114,7 @@
     }
     v.addEventListener('play', sync);
     v.addEventListener('pause', sync);
+    v.addEventListener('ended', function () { userPaused = true; sync(); });
     sync();
 
     // play while ≥35% of the film is on screen, pause when it leaves (unless the viewer paused it)
@@ -135,6 +149,9 @@
       snd.addEventListener('click', function (e) {
         e.stopPropagation();
         v.muted = !v.muted; v.defaultMuted = v.muted;
+        // a film that tells a story starts over the first time it gets its voice
+        if (!v.muted && film.hasAttribute('data-restart')) { film.removeAttribute('data-restart'); v.currentTime = 0; }
+        if (film.classList.contains('mm-film-light')) v.loop = v.muted;   // with sound: once, and rest on the signature
         snd.setAttribute('aria-pressed', String(!v.muted));
         snd.setAttribute('aria-label', v.muted ? 'Turn sound on' : 'Turn sound off');
         if (!v.muted && v.paused) { userPaused = false; play(v); }
