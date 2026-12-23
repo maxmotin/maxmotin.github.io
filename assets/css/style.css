@@ -103,6 +103,20 @@ a{ color:inherit; text-decoration:none; }
   .mm-statement .mm-film-snd{ top:clamp(14px,2vw,28px); bottom:auto; }   /* captions live at the bottom */
 }
 
+/* the cover: waits for a click, the PLAY circle rests on the laptop until the mouse picks it up */
+.mm-film-cover{ position:absolute; inset:0; z-index:1; width:100%; height:100%; padding:0; border:0; background:#FCFCFA; cursor:inherit; display:none; }
+.mm-film.is-cover .mm-film-cover{ display:block; }
+.mm-film-cover img{ width:100%; height:100%; object-fit:cover; display:block; }
+.mm-film-cover:focus-visible{ outline:3px solid #CC2229; outline-offset:-6px; }
+.mm-film.is-cover .mm-film-snd{ display:none; }
+.mm-film.is-cover:not(.is-hover) .mm-film-cur{ opacity:1; transform:translate(-50%,-50%) scale(1); left:76.6% !important; top:59% !important; width:clamp(64px,7.4vw,118px); height:clamp(64px,7.4vw,118px); }
+@media not all and (max-aspect-ratio:1/1){
+  .mm-film-cover img{ -webkit-mask-image:linear-gradient(90deg,transparent,#000 3.5%,#000 96.5%,transparent); mask-image:linear-gradient(90deg,transparent,#000 3.5%,#000 96.5%,transparent); }
+}
+@media (max-aspect-ratio:1/1){
+  .mm-film.is-cover:not(.is-hover) .mm-film-cur{ left:50% !important; top:71% !important; width:clamp(72px,17vw,150px); height:clamp(72px,17vw,150px); }
+}
+
 /* ===== home "Selected Work" grid: 1 → 2 → 3 columns as the viewport widens.
    Because zooming out enlarges the CSS-px viewport, the layout reflows into more
    columns on zoom-out too (not just the type shrinking). Capped at 3. ===== */

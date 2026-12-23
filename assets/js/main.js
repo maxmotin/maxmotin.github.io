@@ -92,7 +92,7 @@
     var tall = window.matchMedia('(max-aspect-ratio:1/1)');
     function pick() {
       var base = v.getAttribute(tall.matches ? 'data-tall' : 'data-wide'), at = v.currentTime || 0, was = !v.paused;
-      v.poster = base + '.jpg'; v.src = base + '.mp4?v=20';
+      v.poster = base + '-cover.png'; v.src = base + '.mp4?v=21';
       if (at) v.addEventListener('loadedmetadata', function () { v.currentTime = at; if (was) play(v); }, { once: true });
     }
     pick();
@@ -106,8 +106,20 @@
     var cur = film.querySelector('.mm-film-cur');
     var snd = film.querySelector('.mm-film-snd');
     if (!v) return;
-    prep(v);
+    // a film with a cover waits for a click, starts from the top with sound and ends on the cover again
+    var cover = film.querySelector('.mm-film-cover');
+    if (cover) { film.classList.add('is-cover'); v.loop = false; } else prep(v);
     var userPaused = false;
+    function sound(on) {
+      v.muted = !on; v.defaultMuted = !on;
+      if (snd) { snd.setAttribute('aria-pressed', String(on)); snd.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on'); }
+    }
+    function open() {
+      film.classList.remove('is-cover'); userPaused = false; sound(true);
+      if (v.currentTime) v.currentTime = 0;
+      var p = v.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name === 'NotAllowedError') { sound(false); play(v); } });
+    }
+    if (cover) v.addEventListener('ended', function () { film.classList.add('is-cover'); sync(); });
     function sync() {
       film.classList.toggle('is-paused', v.paused);
       if (cur) cur.textContent = v.paused ? 'Play' : 'Pause';
@@ -118,6 +130,7 @@
 
     // play while ≥35% of the film is on screen, pause when it leaves (unless the viewer paused it)
     function check() {
+      if (film.classList.contains('is-cover')) return;
       var r = film.getBoundingClientRect(), vh = window.innerHeight || 800;
       var seen = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)) / Math.max(1, Math.min(r.height, vh));
       if (seen >= 0.35) { if (v.paused && !userPaused) play(v); }
@@ -129,6 +142,7 @@
 
     film.addEventListener('click', function (e) {
       if (snd && snd.contains(e.target)) return;
+      if (film.classList.contains('is-cover')) { open(); return; }
       if (v.paused) { userPaused = false; play(v); } else { userPaused = true; v.pause(); }
     });
 
@@ -155,9 +169,7 @@
       snd.addEventListener('mouseleave', function () { film.classList.remove('on-btn'); });
       snd.addEventListener('click', function (e) {
         e.stopPropagation();
-        v.muted = !v.muted; v.defaultMuted = v.muted;
-        snd.setAttribute('aria-pressed', String(!v.muted));
-        snd.setAttribute('aria-label', v.muted ? 'Turn sound on' : 'Turn sound off');
+        sound(v.muted);
         if (!v.muted && v.paused) { userPaused = false; play(v); }
       });
     }
